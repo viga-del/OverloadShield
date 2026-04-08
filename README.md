@@ -62,10 +62,3 @@ EMAIL_RECEIVER=receiver@gmail.com
 - **Forecasting**: Gradient Boosting Regressor (MultiOutput) with sliding window sequences
 - **Anomaly Detection**: IsolationForest (contamination=5%) on raw metric values
 
-## Resume Bullet Points
-- Built real-time system monitoring platform collecting CPU/memory/disk metrics via psutil
-- Trained Gradient Boosting forecasting model to predict resource overloads with MAE < 5%
-- Integrated IsolationForest anomaly detection to flag unusual system behaviour in real-time
-- Designed severity-based alert engine (WARNING/HIGH/CRITICAL) with HTML email notifications
-- Exposed 7-endpoint FastAPI REST backend with CORS, timezone-aware timestamps, input validation
-- Built interactive Streamlit dashboard with live gauges, time-series charts, and anomaly score panel
