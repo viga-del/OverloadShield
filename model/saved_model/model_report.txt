@@ -1,0 +1,15 @@
+==================================================
+OverloadShield — Model Evaluation Report
+==================================================
+
+[ Forecasting Model: Gradient Boosting Regressor ]
+  CPU      -> MAE: 17.11%  |  RMSE: 22.02%
+  MEMORY   -> MAE: 0.72%  |  RMSE: 0.86%
+  DISK     -> MAE: 0.23%  |  RMSE: 0.42%
+
+[ Anomaly Detection Model: IsolationForest ]
+  Training samples : 142
+  Anomalies found  : 8 (5.6%)
+  Avg anomaly score: 0.1396
+
+==================================================

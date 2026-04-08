@@ -1,0 +1,11 @@
+psutil
+pandas
+numpy
+scikit-learn
+fastapi
+uvicorn
+streamlit
+plotly
+requests
+python-dotenv
+joblib
