@@ -3,9 +3,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from collector.metrics_collector import collect_metrics
 from model.predict import predict_next, detect_anomaly
 from alerts.alert_engine import process_alerts, THRESHOLDS
+from rag.llm_engine import explain_alert, answer_question
+from rag.rag_engine import refresh_index
 from datetime import datetime, timezone
 import pandas as pd
 
@@ -14,10 +17,13 @@ START_TIME = datetime.now(timezone.utc)
 
 app = FastAPI(
     title="OverloadShield API",
-    description="Real-time system monitoring with ML-based overload prediction and anomaly detection",
-    version="2.0.0"
+    description="Real-time system monitoring with ML forecasting, anomaly detection and LLM-powered insights",
+    version="3.0.0"
 )
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+class QuestionRequest(BaseModel):
+    question: str
 
 @app.get("/health")
 def health():
@@ -60,7 +66,7 @@ def predict():
 
 @app.get("/anomaly")
 def anomaly():
-    live = collect_metrics()
+    live   = collect_metrics()
     result = detect_anomaly(live)
     return {
         "metrics":       {k: live[k] for k in ['cpu', 'memory', 'disk']},
@@ -83,3 +89,33 @@ def alerts():
         "status":      "ALERT" if triggered else "NORMAL",
         "timestamp":   datetime.now(timezone.utc).isoformat()
     }
+
+@app.get("/alerts/explain")
+def alerts_explain():
+    result = predict_next()
+    if result is None:
+        raise HTTPException(400, "Not enough data.")
+    triggered   = process_alerts(result)
+    explanation = explain_alert(result, triggered)
+    return {
+        "predictions": result,
+        "alerts":      triggered,
+        "explanation": explanation,
+        "timestamp":   datetime.now(timezone.utc).isoformat()
+    }
+
+@app.post("/chat")
+def chat(req: QuestionRequest):
+    if not req.question.strip():
+        raise HTTPException(400, "Question cannot be empty.")
+    answer = answer_question(req.question)
+    return {
+        "question":  req.question,
+        "answer":    answer,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+@app.post("/rag/refresh")
+def rag_refresh():
+    refresh_index()
+    return {"status": "RAG index refreshed successfully."}

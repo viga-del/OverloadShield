@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 API        = "http://localhost:8000"
 COLORS     = {'cpu': '#00b4d8', 'memory': '#7b2ff7', 'disk': '#f77f00'}
-THRESHOLDS = {'cpu': 85.0, 'memory': 85.0, 'disk': 90.0}
+THRESHOLDS = {'cpu': 90.0, 'memory': 95.0, 'disk': 85.0}
 FILL_COLORS = {
     'cpu':    'rgba(0,180,216,0.08)',
     'memory': 'rgba(123,47,247,0.08)',
@@ -24,12 +24,21 @@ st.markdown("""
 .alert-box{background:#3d1a1a;border:1px solid #f85149;border-radius:8px;padding:12px;margin:4px 0}
 .anomaly-box{background:#3d2a1a;border:1px solid #f0a500;border-radius:8px;padding:12px;margin:4px 0}
 .normal-box{background:#1a3d2b;border:1px solid #3fb950;border-radius:8px;padding:12px}
+.llm-box{background:#1a1f2e;border:1px solid #388bfd;border-radius:8px;padding:14px;margin:4px 0;line-height:1.6}
+.chat-q{background:#21262d;border-radius:8px;padding:10px;margin:4px 0}
+.chat-a{background:#1a1f2e;border-left:3px solid #388bfd;padding:10px;margin:4px 0;border-radius:0 8px 8px 0}
 </style>
 """, unsafe_allow_html=True)
 
-def fetch(endpoint):
+if 'chat_history' not in st.session_state:
+    st.session_state.chat_history = []
+
+def fetch(endpoint, method='GET', payload=None):
     try:
-        r = requests.get(f"{API}{endpoint}", timeout=3)
+        if method == 'POST':
+            r = requests.post(f"{API}{endpoint}", json=payload, timeout=30)
+        else:
+            r = requests.get(f"{API}{endpoint}", timeout=5)
         return r.json() if r.status_code == 200 else None
     except:
         return None
@@ -81,7 +90,7 @@ def anomaly_score_chart(score: float):
 with st.sidebar:
     st.image("https://img.icons8.com/fluency/96/shield.png", width=60)
     st.title("OverloadShield")
-    st.caption("AI-Powered System Monitor v2.0")
+    st.caption("AI-Powered System Monitor v3.0")
     st.divider()
     refresh = st.slider("Refresh interval (s)", 3, 30, 5)
     auto    = st.checkbox("Auto Refresh", value=True)
@@ -92,6 +101,10 @@ with st.sidebar:
         st.caption(f"Uptime: {health.get('uptime', 'N/A')}")
     else:
         st.error("❌ API Offline — run run.py")
+    st.divider()
+    if st.button("🔄 Refresh RAG Index"):
+        fetch("/rag/refresh", method='POST')
+        st.success("RAG index refreshed!")
     st.divider()
     st.caption(f"Last update: {datetime.now(timezone.utc).strftime('%H:%M:%S UTC')}")
 
@@ -187,6 +200,17 @@ while True:
 
         st.divider()
 
+        # ── LLM Alert Explanation ─────────────────────────────────────────────
+        if alert_res and alert_res.get('alerts'):
+            st.markdown("#### 🧠 LLM Alert Analysis")
+            with st.spinner("Analyzing alert with LLM..."):
+                explained = fetch("/alerts/explain")
+            if explained and explained.get('explanation'):
+                st.markdown(
+                    f"<div class='llm-box'>🤖 <b>AI Analysis:</b><br>{explained['explanation']}</div>",
+                    unsafe_allow_html=True)
+            st.divider()
+
         # ── Charts ────────────────────────────────────────────────────────────
         if history:
             df = pd.DataFrame(history)
@@ -195,6 +219,29 @@ while True:
                 st.plotly_chart(history_chart(df), use_container_width=True)
             with tab2:
                 st.plotly_chart(correlation_chart(df), use_container_width=True)
+
+        st.divider()
+
+        # ── RAG Chat Assistant ────────────────────────────────────────────────
+        st.markdown("#### 💬 Ask Your System Data (RAG + LLM)")
+        st.caption("Ask anything about your CPU, memory and disk history")
+
+        with st.form(key='chat_form', clear_on_submit=True):
+            user_q = st.text_input("", placeholder="e.g. When was CPU highest? Why is memory always high?")
+            submit = st.form_submit_button("Ask")
+
+        if submit and user_q.strip():
+            with st.spinner("Thinking..."):
+                resp = fetch("/chat", method='POST', payload={'question': user_q})
+            if resp:
+                st.session_state.chat_history.append({
+                    'q': user_q,
+                    'a': resp.get('answer', 'No answer returned.')
+                })
+
+        for item in reversed(st.session_state.chat_history[-6:]):
+            st.markdown(f"<div class='chat-q'>🙋 {item['q']}</div>", unsafe_allow_html=True)
+            st.markdown(f"<div class='chat-a'>🤖 {item['a']}</div>", unsafe_allow_html=True)
 
     if not auto:
         break

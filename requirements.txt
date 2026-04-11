@@ -9,3 +9,9 @@ plotly
 requests
 python-dotenv
 joblib
+langchain
+langchain-community
+langchain-ollama
+faiss-cpu
+sentence-transformers
+ollama
