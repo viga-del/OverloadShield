@@ -18,22 +18,22 @@ print(f"EMAIL_RECEIVER : {receiver}")
 print()
 
 if not sender or not password or not receiver:
-    print("[✗] One or more fields are missing in .env — fix them first.")
+    print("[FAIL] One or more fields are missing in .env — fix them first.")
     exit(1)
 
 if enabled.lower() != 'true':
-    print("[✗] EMAIL_ENABLED is not set to 'true' in .env")
+    print("[FAIL] EMAIL_ENABLED is not set to 'true' in .env")
     exit(1)
 
 print("Connecting to smtp.gmail.com:587 ...")
 try:
     with smtplib.SMTP('smtp.gmail.com', 587, timeout=10) as s:
-        print("[✓] Connected")
+        print("[OK] Connected")
         s.ehlo()
         s.starttls()
-        print("[✓] TLS started")
+        print("[OK] TLS started")
         s.login(sender, password)
-        print("[✓] Login successful")
+        print("[OK] Login successful")
 
         msg = MIMEMultipart('alternative')
         msg['Subject'] = '[OverloadShield] Test Alert Email'
@@ -46,12 +46,12 @@ try:
         </body></html>""", 'html'))
 
         s.sendmail(sender, receiver, msg.as_string())
-        print(f"[✓] Test email sent to {receiver}")
+        print(f"[OK] Test email sent to {receiver}")
 except smtplib.SMTPAuthenticationError:
-    print("[✗] Authentication failed.")
+    print("[FAIL] Authentication failed.")
     print("    Make sure you are using a Gmail APP PASSWORD, not your login password.")
     print("    Get one at: https://myaccount.google.com/apppasswords")
 except smtplib.SMTPConnectError:
-    print("[✗] Could not connect to Gmail. Check your internet connection.")
+    print("[FAIL] Could not connect to Gmail. Check your internet connection.")
 except Exception as e:
-    print(f"[✗] Failed: {e}")
+    print(f"[FAIL] {e}")

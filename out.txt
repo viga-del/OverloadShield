@@ -1,0 +1,2 @@
+{'enabled': True, 'host': 'smtp.gmail.com', 'port': 587, 'sender': 'vigashinism05@gmail.com', 'password': 'szwxbkthanjrhndk', 'receiver': 'vigashinism15@gmail.com'}
+{'cpu': 90.0, 'memory': 95.0, 'disk': 85.0}

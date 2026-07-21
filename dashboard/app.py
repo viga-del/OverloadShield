@@ -177,7 +177,7 @@ while True:
         st.markdown("#### 🔍 Anomaly Detection (IsolationForest)")
         if anomaly:
             a1, a2, a3 = st.columns(3)
-            a1.plotly_chart(anomaly_score_chart(anomaly['anomaly_score']), use_container_width=True)
+            a1.plotly_chart(anomaly_score_chart(anomaly['anomaly_score']), width='stretch')
             a2.metric("Status",        anomaly['status'])
             a3.metric("Anomaly Score", anomaly['anomaly_score'],
                       delta="⚠ Anomalous" if anomaly['is_anomaly'] else "✓ Normal",
@@ -216,9 +216,9 @@ while True:
             df = pd.DataFrame(history)
             tab1, tab2 = st.tabs(["📈 Time Series", "🔗 Correlations"])
             with tab1:
-                st.plotly_chart(history_chart(df), use_container_width=True)
+                st.plotly_chart(history_chart(df), width='stretch')
             with tab2:
-                st.plotly_chart(correlation_chart(df), use_container_width=True)
+                st.plotly_chart(correlation_chart(df), width='stretch')
 
         st.divider()
 
@@ -227,7 +227,7 @@ while True:
         st.caption("Ask anything about your CPU, memory and disk history")
 
         with st.form(key='chat_form', clear_on_submit=True):
-            user_q = st.text_input("", placeholder="e.g. When was CPU highest? Why is memory always high?")
+            user_q = st.text_input("Your question", placeholder="e.g. When was CPU highest? Why is memory always high?", label_visibility="collapsed")
             submit = st.form_submit_button("Ask")
 
         if submit and user_q.strip():

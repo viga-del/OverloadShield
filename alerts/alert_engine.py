@@ -1,5 +1,6 @@
 import smtplib
 import os
+import sys
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime, timedelta, timezone
@@ -22,8 +23,11 @@ EMAIL_CONFIG = {
     'receiver': os.getenv('EMAIL_RECEIVER', ''),
 }
 
-_last_alert: dict  = {}
-COOLDOWN_MINUTES   = 5
+_last_alert: dict = {}
+COOLDOWN_MINUTES  = 5
+
+def _log(msg: str):
+    print(msg, file=sys.stdout, flush=True)
 
 def _severity(value: float, threshold: float) -> str:
     excess = value - threshold
@@ -71,7 +75,7 @@ def _build_html(alerts: list) -> str:
         </tr>""" for a in alerts)
     return f"""
     <html><body style='font-family:Arial,sans-serif'>
-      <h2 style='color:#c0392b'>⚠ OverloadShield — System Overload Predicted</h2>
+      <h2 style='color:#c0392b'>!! OverloadShield - System Overload Predicted</h2>
       <p>The ML model has predicted the following resource overloads:</p>
       <table style='border-collapse:collapse;width:100%'>
         <tr style='background:#f2f2f2'>
@@ -82,7 +86,7 @@ def _build_html(alerts: list) -> str:
           <th style='padding:8px;border:1px solid #ddd'>Time</th>
         </tr>{rows}
       </table>
-      <p style='color:#888;font-size:12px;margin-top:20px'>Sent by OverloadShield — AI-Powered System Monitor</p>
+      <p style='color:#888;font-size:12px;margin-top:20px'>Sent by OverloadShield - AI-Powered System Monitor</p>
     </body></html>"""
 
 def process_alerts(predictions: dict) -> list:
@@ -90,20 +94,20 @@ def process_alerts(predictions: dict) -> list:
     if not alerts:
         return alerts
     for a in alerts:
-        print(f"  [⚠ {a['severity']}] {a['metric'].upper()} predicted at "
-              f"{a['predicted_value']}% (threshold: {a['threshold']}%)")
+        _log(f"  [ALERT {a['severity']}] {a['metric'].upper()} predicted at "
+             f"{a['predicted_value']}% (threshold: {a['threshold']}%)")
     if EMAIL_CONFIG['enabled']:
         msg = MIMEMultipart('alternative')
-        msg['Subject'] = f"[OverloadShield] {alerts[0]['severity']} — Overload Predicted"
+        msg['Subject'] = f"[OverloadShield] {alerts[0]['severity']} - Overload Predicted"
         msg['From']    = EMAIL_CONFIG['sender']
         msg['To']      = EMAIL_CONFIG['receiver']
-        msg.attach(MIMEText(_build_html(alerts), 'html'))
+        msg.attach(MIMEText(_build_html(alerts), 'html', 'utf-8'))
         try:
             with smtplib.SMTP(EMAIL_CONFIG['host'], EMAIL_CONFIG['port']) as s:
                 s.starttls()
                 s.login(EMAIL_CONFIG['sender'], EMAIL_CONFIG['password'])
                 s.sendmail(EMAIL_CONFIG['sender'], EMAIL_CONFIG['receiver'], msg.as_string())
-            print("  [✓] Email alert sent.")
+            _log("  [OK] Email alert sent.")
         except Exception as e:
-            print(f"  [✗] Email failed: {e}")
+            _log(f"  [FAIL] Email failed: {e}")
     return alerts

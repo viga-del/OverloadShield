@@ -82,7 +82,7 @@ def train():
     with open(REPORT_PATH, 'w', encoding='utf-8') as f:
         f.write('\n'.join(report_lines))
 
-    print(f"\n[OverloadShield] All models saved. Report → {REPORT_PATH}")
+    print(f"\n[OverloadShield] All models saved. Report -> {REPORT_PATH}")
 
 if __name__ == '__main__':
     train()
